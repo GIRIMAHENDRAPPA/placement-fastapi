@@ -42,11 +42,4 @@ def update_user(user_id: int, updated_user: UserCreate, db: Session = Depends(ge
     db.refresh(user)
     return user
 
-@app.delete("/users/{user_id}")
-def delete_user(user_id: int, db: Session = Depends(get_db)):
-    user = db.query(models.User).filter(models.User.id == user_id).first()
-    if not user:
-        raise HTTPException(status_code=404, detail="User not found")
-    db.delete(user)
-    db.commit()
-    return {"message": "User deleted"}
+@
