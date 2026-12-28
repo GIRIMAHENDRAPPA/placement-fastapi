@@ -41,5 +41,57 @@ def update_user(user_id: int, updated_user: UserCreate, db: Session = Depends(ge
     db.commit()
     db.refresh(user)
     return user
+async def common_parameters(q: str | None = None, skip: int = 0, limit: int = 10):
+    return {"q": q, "skip": skip, "limit": limit}
 
-@
+@app.get("/users-list")
+def read_users(commons: dict = Depends(common_parameters), db: Session = Depends(get_db)):
+    users = db.query(models.User).offset(commons["skip"]).limit(commons["limit"]).all()
+    return {
+        "q": commons["q"],
+        "skip": commons["skip"],
+        "limit": commons["limit"],
+        "users": [{"id": u.id, "name": u.name, "email": u.email} for u in users]
+    }
+    
+class CommonParams:
+    def __init__(self, q: str | None = None, skip: int = 0, limit: int = 10):
+        self.q = q
+        self.skip = skip
+        self.limit = limit
+
+@app.get("/users-class")
+def read_users_class(commons: CommonParams = Depends(CommonParams), db: Session = Depends(get_db)):
+    users = db.query(models.User).offset(commons.skip).limit(commons.limit).all()
+    return {
+        "q": commons.q,
+        "skip": commons.skip,
+        "limit": commons.limit,
+        "users": [{"id": u.id, "name": u.name, "email": u.email} for u in users]
+    }
+    
+async def pagination_params(skip: int = 0, limit: int = 10):
+    return {"skip": skip, "limit": limit}
+
+async def search_params(q: str | None = None, pagination: dict = Depends(pagination_params)):
+    return {"q": q, "skip": pagination["skip"], "limit": pagination["limit"]}
+
+@app.get("/users-sub")
+def read_users_sub(commons: dict = Depends(search_params), db: Session = Depends(get_db)):
+    users = db.query(models.User).offset(commons["skip"]).limit(commons["limit"]).all()
+    return {
+        "q": commons["q"],
+        "skip": commons["skip"],
+        "limit": commons["limit"],
+        "users": [{"id": u.id, "name": u.name, "email": u.email} for u in users]
+    }
+    
+async def log_dependency():
+    print("START: Request started")
+    yield
+    print("END: Request finished")
+
+@app.get("/users-yield", dependencies=[Depends(log_dependency)])
+def read_users_yield(db: Session = Depends(get_db)):
+    users = db.query(models.User).all()
+    return [{"id": u.id, "name": u.name, "email": u.email} for u in users]
